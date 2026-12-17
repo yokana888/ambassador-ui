@@ -13,6 +13,7 @@ import { AuthService } from 'aurelia-authentication';
 let authService;
 let authEndpoint;
 let idleEventsActive = false;
+const useReactShell = /(?:\?|&)ui=react(?:&|$)/.test(window.location.search);
 
 // comment out if you don't want a Promise polyfill (remove also from webpack.common.js)
 import * as Bluebird from 'bluebird';
@@ -283,7 +284,13 @@ export async function configure(aurelia) {
             config.registerEndpoint('ItInven', ItInven, { headers: { Accept: '*/*', 'Sec-Fetch-Site': 'cross-site' }, mode: 'cors' });
         })
         .plugin("aurelia-authentication", baseConfig => {
-            baseConfig.configure(authConfig);
+            baseConfig.configure(useReactShell ? Object.assign({}, authConfig, {
+                loginRedirect: false,
+                logoutRedirect: false,
+                expiredRedirect: false,
+                storageChangedRedirect: false,
+                storageChangedReload: false
+            }) : authConfig);
             authService = aurelia.container.get(AuthService);
 
             if (baseConfig.client && baseConfig.client.client) {
@@ -359,6 +366,22 @@ export async function configure(aurelia) {
 
     await aurelia.start();
     authEndpoint = aurelia.container.get(Config).getEndpoint('auth');
+
+    if (useReactShell) {
+        const { mountReactShell } = require('./react-shell');
+        mountReactShell(aurelia, authService, {
+            refresh: () => updateLastLogin('reload'),
+            start: setupIdleTimeout,
+            stop: () => {
+                idleEvents.forEach(event => window.removeEventListener(event, resetIdleTimer));
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+                clearTimeout(idleTimer);
+                clearTimeout(warningTimer);
+                hideWarningPopup();
+            }
+        });
+        return;
+    }
 
     // Cek expiredDateTime saat refresh halaman
     if (authService && authService.isAuthenticated()) {

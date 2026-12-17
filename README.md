@@ -54,6 +54,30 @@ will automatically build and reload the app.
 
 ## Feature configuration
 
+### React shell pilot
+
+Run `npm start`, then open `http://localhost:9000/?ui=react#/`.
+Without `?ui=react`, the existing Aurelia application remains the default.
+
+React 15 owns the pilot navigation, login screen, route guards, and session
+lifecycle. The existing `AuthService`, token storage, API interceptors, encrypted
+login, password validation, and idle timeout are shared, not duplicated.
+Aurelia supplies its DI container and globally registered content components;
+it does not start an application router in React mode.
+
+Pilot routes are `/`, `/welcome`, `/changepass`, and `/content-form`.
+The content form reuses `au-input-form` and `au-textbox`, and sends its value
+back to React through a callback. This draft is held only in memory, not saved
+to the backend. Refreshing the page or logging out discards it.
+
+Run the focused integration tests with `npm run test:react-shell`.
+
+`AureliaContent` enhances only its dedicated DOM host with a child container
+and detaches/unbinds the view on unmount. Additional pilot pages must be
+router-free content views. Existing modules that inject `Router`, configure
+child routes, or use permission checks need explicit adapters and equivalent
+authorization before being added; they are not automatically exposed.
+
 Most of the configuration will happen in the `webpack.config.js` file.
 There, you may configure advanced loader features or add direct SASS or LESS loading support.
 
